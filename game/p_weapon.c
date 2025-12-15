@@ -552,6 +552,7 @@ void weapon_grenade_fire (edict_t *ent, qboolean held)
 	float	timer;
 	int		speed;
 	float	radius;
+	edict_t* check;
 
 	radius = damage+40;
 	if (is_quad)
@@ -561,9 +562,9 @@ void weapon_grenade_fire (edict_t *ent, qboolean held)
 	AngleVectors (ent->client->v_angle, forward, right, NULL);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 
-	timer = ent->client->grenade_time - level.time;
+	timer = ent->client->grenade_time - level.time - level.time;
 	speed = GRENADE_MINSPEED + (GRENADE_TIMER - timer) * ((GRENADE_MAXSPEED - GRENADE_MINSPEED) / GRENADE_TIMER);
-	fire_grenade2 (ent, start, forward, damage, speed, timer, radius, held);
+	fire_grenade2 (ent, start, forward, 0, speed, timer, radius, held);
 
 	if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
 		ent->client->pers.inventory[ent->client->ammo_index]--;
@@ -589,6 +590,26 @@ void weapon_grenade_fire (edict_t *ent, qboolean held)
 		ent->client->anim_priority = ANIM_REVERSE;
 		ent->s.frame = FRAME_wave08;
 		ent->client->anim_end = FRAME_wave01;
+	}
+
+	//new for firecracker 
+	ent->flags |= FL_NOTARGET;
+	ent->teleport_time = level.time + 3.0;
+
+	for (check = g_edicts + 1; check < &g_edicts[globals.num_edicts]; check++)
+	{
+		if (!check->inuse)
+			continue;
+
+		if (check->enemy == ent && check->monsterinfo.stand)
+		{
+			check->enemy = NULL;
+			check->oldenemy = NULL;
+
+			if (check->monsterinfo.stand) {
+				check->monsterinfo.stand(check);
+			}
+		}
 	}
 }
 
@@ -713,6 +734,7 @@ void weapon_grenadelauncher_fire (edict_t *ent)
 	vec3_t	start;
 	int		damage = 120;
 	float	radius;
+	edict_t* check;
 
 	radius = damage+40;
 	if (is_quad)
@@ -725,7 +747,31 @@ void weapon_grenadelauncher_fire (edict_t *ent)
 	VectorScale (forward, -2, ent->client->kick_origin);
 	ent->client->kick_angles[0] = -1;
 
-	fire_grenade (ent, start, forward, damage, 600, 2.5, radius);
+	fire_grenade (ent, start, forward, 0, 100, 0.3, 0);
+	fire_grenade(ent, start, forward, 0, 100, 0.5, 0);
+	fire_grenade(ent, start, forward, 0, 100, 0.7, 0);
+	fire_grenade(ent, start, forward, 0, 100, 0.9, 0);
+	fire_grenade(ent, start, forward, 0, 100, 1.1, 0);
+	fire_grenade(ent, start, forward, 0, 100, 1.3, 0);
+
+	ent->flags |= FL_NOTARGET;
+	ent->teleport_time = level.time + 8.0;
+
+	for (check = g_edicts + 1; check < &g_edicts[globals.num_edicts]; check++)
+	{
+		if (!check->inuse)
+			continue;
+
+		if (check->enemy == ent && check->monsterinfo.stand)
+		{
+			check->enemy = NULL;
+			check->oldenemy = NULL;
+
+			if (check->monsterinfo.stand) {
+				check->monsterinfo.stand(check);
+			}
+		}
+	}
 
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -829,7 +875,39 @@ void Blaster_Fire (edict_t *ent, vec3_t g_offset, int damage, qboolean hyper, in
 	VectorScale (forward, -2, ent->client->kick_origin);
 	ent->client->kick_angles[0] = -1;
 
-	fire_blaster (ent, start, forward, damage, 1000, effect, hyper);
+	fire_grenade(ent, start, forward, 100, 600, 2.5, 100);
+
+	start[0] += right[0];
+	start[1] += right[1];
+	start[2] += right[2];
+	forward[0] += right[0] * 0.2;
+	forward[1] += right[1] * 0.2;
+	forward[2] += right[2] * 0.2;
+	fire_grenade(ent, start, forward, 100, 600, 2.5, 100);
+
+	start[0] += right[0];
+	start[1] += right[1];
+	start[2] += right[2];
+	forward[0] += right[0] * 0.2;
+	forward[1] += right[1] * 0.2;
+	forward[2] += right[2] * 0.2;
+	fire_grenade(ent, start, forward, 100, 600, 2.5, 100);
+
+	start[0] -= right[0] * 2;
+	start[1] -= right[1] * 2;
+	start[2] -= right[2] * 2;
+	forward[0] -= right[0] * 0.6;
+	forward[1] -= right[1] * 0.6;
+	forward[2] -= right[2] * 0.6;
+	fire_grenade(ent, start, forward, 100, 600, 2.5, 100);
+
+	start[0] -= right[0] * 3;
+	start[1] -= right[1] * 3;
+	start[2] -= right[2] * 3;
+	forward[0] -= right[0] * 0.2;
+	forward[1] -= right[1] * 0.2;
+	forward[2] -= right[2] * 0.2;
+	fire_grenade(ent, start, forward, 100, 600, 2.5, 100);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
@@ -865,65 +943,51 @@ void Weapon_Blaster (edict_t *ent)
 }
 
 
-void Weapon_HyperBlaster_Fire (edict_t *ent)
-{
+void Weapon_HyperBlaster_Fire (edict_t *ent){
 	float	rotation;
 	vec3_t	offset;
 	int		effect;
-	int		damage;
 
 	ent->client->weapon_sound = gi.soundindex("weapons/hyprbl1a.wav");
 
-	if (!(ent->client->buttons & BUTTON_ATTACK))
-	{
+	if (!(ent->client->buttons & BUTTON_ATTACK)){
 		ent->client->ps.gunframe++;
+
+		ent->client->ps.fov = 90;
 	}
-	else
-	{
-		if (! ent->client->pers.inventory[ent->client->ammo_index] )
+	else{
+		ent->client->ps.fov = 30;
+
+
+		rotation = (ent->client->ps.gunframe - 5) * 2 * M_PI / 6;
+		offset[0] = -4 * sin(rotation);
+		offset[1] = 0;
+		offset[2] = 4 * cos(rotation);
+
+		if ((ent->client->ps.gunframe == 6) || (ent->client->ps.gunframe == 9)) {
+			effect = EF_HYPERBLASTER;
+		}
+		else {
+			effect = 0;
+		}
+
+		ent->client->anim_priority = ANIM_ATTACK;
+		if (ent->client->ps.pmove.pm_flags & PMF_DUCKED)
 		{
-			if (level.time >= ent->pain_debounce_time)
-			{
-				gi.sound(ent, CHAN_VOICE, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
-				ent->pain_debounce_time = level.time + 1;
-			}
-			NoAmmoWeaponChange (ent);
+			ent->s.frame = FRAME_crattak1 - 1;
+			ent->client->anim_end = FRAME_crattak9;
 		}
 		else
 		{
-			rotation = (ent->client->ps.gunframe - 5) * 2*M_PI/6;
-			offset[0] = -4 * sin(rotation);
-			offset[1] = 0;
-			offset[2] = 4 * cos(rotation);
-
-			if ((ent->client->ps.gunframe == 6) || (ent->client->ps.gunframe == 9))
-				effect = EF_HYPERBLASTER;
-			else
-				effect = 0;
-			if (deathmatch->value)
-				damage = 15;
-			else
-				damage = 20;
-			Blaster_Fire (ent, offset, damage, true, effect);
-			if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
-				ent->client->pers.inventory[ent->client->ammo_index]--;
-
-			ent->client->anim_priority = ANIM_ATTACK;
-			if (ent->client->ps.pmove.pm_flags & PMF_DUCKED)
-			{
-				ent->s.frame = FRAME_crattak1 - 1;
-				ent->client->anim_end = FRAME_crattak9;
-			}
-			else
-			{
-				ent->s.frame = FRAME_attack1 - 1;
-				ent->client->anim_end = FRAME_attack8;
-			}
+			ent->s.frame = FRAME_attack1 - 1;
+			ent->client->anim_end = FRAME_attack8;
 		}
 
 		ent->client->ps.gunframe++;
-		if (ent->client->ps.gunframe == 12 && ent->client->pers.inventory[ent->client->ammo_index])
+
+		if (ent->client->ps.gunframe == 12 && ent->client->pers.inventory[ent->client->ammo_index]) {
 			ent->client->ps.gunframe = 6;
+		}
 	}
 
 	if (ent->client->ps.gunframe == 12)
@@ -950,30 +1014,42 @@ MACHINEGUN / CHAINGUN
 ======================================================================
 */
 
+//new for poison
+void fire_poison_bullet(edict_t* self, vec3_t start, vec3_t dir, int damage, int kick, int hspread, int vspread, int mod) {
+
+	fire_bullet(self, start, dir, damage, kick, hspread, vspread, mod);
+	
+	trace_t tr;
+	vec3_t end;
+
+	VectorMA(start, 8192, dir, end);
+	tr = gi.trace(start, NULL, NULL, end, self, MASK_SHOT);
+	if (tr.fraction < 1.0 && tr.ent && tr.ent->takedamage) {
+		tr.ent->poison_time = level.time + 5.0;
+		tr.ent->poison_damage = 10;
+		tr.ent->poison_attacker = self;
+		tr.ent->next_poison_tick = level.time + 1.0;
+	}
+
+}
+
 void Machinegun_Fire (edict_t *ent)
 {
 	int	i;
 	vec3_t		start;
-	vec3_t		forward, right;
+	vec3_t		forward, right, up;
 	vec3_t		angles;
 	int			damage = 8;
 	int			kick = 2;
 	vec3_t		offset;
 
-	if (!(ent->client->buttons & BUTTON_ATTACK))
-	{
+	if (ent->client->ps.gunframe != 4) {
 		ent->client->machinegun_shots = 0;
 		ent->client->ps.gunframe++;
 		return;
 	}
 
-	if (ent->client->ps.gunframe == 5)
-		ent->client->ps.gunframe = 4;
-	else
-		ent->client->ps.gunframe = 5;
-
-	if (ent->client->pers.inventory[ent->client->ammo_index] < 1)
-	{
+	if (ent->client->pers.inventory[ent->client->ammo_index] < 1){
 		ent->client->ps.gunframe = 6;
 		if (level.time >= ent->pain_debounce_time)
 		{
@@ -1007,11 +1083,17 @@ void Machinegun_Fire (edict_t *ent)
 	}
 
 	// get start / end positions
-	VectorAdd (ent->client->v_angle, ent->client->kick_angles, angles);
-	AngleVectors (angles, forward, right, NULL);
-	VectorSet(offset, 0, 8, ent->viewheight-8);
-	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
-	fire_bullet (ent, start, forward, damage, kick, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MOD_MACHINEGUN);
+	AngleVectors (ent->client->v_angle, forward, right, up);
+	VectorSet(offset, 0, 0, ent->viewheight-8);
+
+	VectorCopy(ent->s.origin, start);
+	start[2] += ent->viewheight;
+	VectorMA(start, offset[0], forward, start);
+	VectorMA(start, offset[1], right, start);
+	VectorMA(start, offset[2], up, start);
+	
+	//new for Poisen 
+	fire_poison_bullet (ent, start, forward, damage, kick, 0, 0, MOD_MACHINEGUN);
 
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -1034,12 +1116,13 @@ void Machinegun_Fire (edict_t *ent)
 		ent->s.frame = FRAME_attack1 - (int) (random()+0.25);
 		ent->client->anim_end = FRAME_attack8;
 	}
+	ent->client->ps.gunframe++;
 }
 
 void Weapon_Machinegun (edict_t *ent)
 {
 	static int	pause_frames[]	= {23, 45, 0};
-	static int	fire_frames[]	= {4, 5, 0};
+	static int	fire_frames[]	= {4, 0};
 
 	Weapon_Generic (ent, 3, 5, 45, 49, pause_frames, fire_frames, Machinegun_Fire);
 }
@@ -1050,18 +1133,93 @@ void Chaingun_Fire (edict_t *ent)
 	int			shots;
 	vec3_t		start;
 	vec3_t		forward, right, up;
-	float		r, u;
+
 	vec3_t		offset;
 	int			damage;
 	int			kick = 2;
+	vec3_t end;
+	trace_t tr;
 
 	if (deathmatch->value)
 		damage = 6;
 	else
 		damage = 8;
 
-	if (ent->client->ps.gunframe == 5)
+	if (ent->client->ps.gunframe == 5) {
 		gi.sound(ent, CHAN_AUTO, gi.soundindex("weapons/chngnu1a.wav"), 1, ATTN_IDLE, 0);
+
+		shots = 1;
+
+		if (ent->client->pers.inventory[ent->client->ammo_index] < shots)
+			shots = ent->client->pers.inventory[ent->client->ammo_index];
+
+		if (!shots)
+		{
+			if (level.time >= ent->pain_debounce_time)
+			{
+				gi.sound(ent, CHAN_VOICE, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
+				ent->pain_debounce_time = level.time + 1;
+			}
+			NoAmmoWeaponChange(ent);
+			return;
+		}
+
+		if (is_quad)
+		{
+			damage *= 4;
+			kick *= 4;
+		}
+
+		for (i = 0; i < 3; i++)
+		{
+			ent->client->kick_origin[i] = crandom() * 0.35;
+			ent->client->kick_angles[i] = crandom() * 0.7;
+		}
+
+		for (i = 0; i < shots; i++)
+		{
+			// get start / end positions
+			AngleVectors(ent->client->v_angle, forward, right, up);
+			VectorSet(offset, 0, 0, ent->viewheight);
+			P_ProjectSource(ent->client, ent->s.origin, offset, forward, right, start);
+
+			//new for sleep dart
+			VectorMA(start, 8192, forward, end);
+			tr = gi.trace(start, NULL, NULL, end, ent, MASK_SHOT);
+
+			if (tr.fraction < 1.0 && tr.ent && tr.ent->takedamage)
+			{
+				if (!tr.ent->client && tr.ent->svflags & SVF_MONSTER)
+				{
+					tr.ent->monsterinfo.pausetime = level.time + 10.0;
+					VectorClear(tr.ent->velocity);
+					VectorClear(tr.ent->avelocity);
+
+					tr.ent->monsterinfo.aiflags |= AI_STAND_GROUND;
+					tr.ent->monsterinfo.attack_finished = level.time + 10.0;
+
+					if (tr.ent->monsterinfo.stand) {
+						tr.ent->monsterinfo.stand(tr.ent);
+					}
+					tr.ent->monsterinfo.run = NULL;
+					tr.ent->monsterinfo.walk = NULL;
+				}
+			}
+
+			fire_bullet(ent, start, forward, damage, kick, 0, 0, MOD_CHAINGUN);
+		}
+
+		// send muzzle flash
+		gi.WriteByte(svc_muzzleflash);
+		gi.WriteShort(ent - g_edicts);
+		gi.WriteByte((MZ_CHAINGUN1 + shots - 1) | is_silenced);
+		gi.multicast(ent->s.origin, MULTICAST_PVS);
+
+		PlayerNoise(ent, start, PNOISE_WEAPON);
+
+		if (!((int)dmflags->value & DF_INFINITE_AMMO))
+			ent->client->pers.inventory[ent->client->ammo_index] -= shots;
+	}
 
 	if ((ent->client->ps.gunframe == 14) && !(ent->client->buttons & BUTTON_ATTACK))
 	{
@@ -1100,74 +1258,13 @@ void Chaingun_Fire (edict_t *ent)
 		ent->s.frame = FRAME_attack1 - (ent->client->ps.gunframe & 1);
 		ent->client->anim_end = FRAME_attack8;
 	}
-
-	if (ent->client->ps.gunframe <= 9)
-		shots = 1;
-	else if (ent->client->ps.gunframe <= 14)
-	{
-		if (ent->client->buttons & BUTTON_ATTACK)
-			shots = 2;
-		else
-			shots = 1;
-	}
-	else
-		shots = 3;
-
-	if (ent->client->pers.inventory[ent->client->ammo_index] < shots)
-		shots = ent->client->pers.inventory[ent->client->ammo_index];
-
-	if (!shots)
-	{
-		if (level.time >= ent->pain_debounce_time)
-		{
-			gi.sound(ent, CHAN_VOICE, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
-			ent->pain_debounce_time = level.time + 1;
-		}
-		NoAmmoWeaponChange (ent);
-		return;
-	}
-
-	if (is_quad)
-	{
-		damage *= 4;
-		kick *= 4;
-	}
-
-	for (i=0 ; i<3 ; i++)
-	{
-		ent->client->kick_origin[i] = crandom() * 0.35;
-		ent->client->kick_angles[i] = crandom() * 0.7;
-	}
-
-	for (i=0 ; i<shots ; i++)
-	{
-		// get start / end positions
-		AngleVectors (ent->client->v_angle, forward, right, up);
-		r = 7 + crandom()*4;
-		u = crandom()*4;
-		VectorSet(offset, 0, r, u + ent->viewheight-8);
-		P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
-
-		fire_bullet (ent, start, forward, damage, kick, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MOD_CHAINGUN);
-	}
-
-	// send muzzle flash
-	gi.WriteByte (svc_muzzleflash);
-	gi.WriteShort (ent-g_edicts);
-	gi.WriteByte ((MZ_CHAINGUN1 + shots - 1) | is_silenced);
-	gi.multicast (ent->s.origin, MULTICAST_PVS);
-
-	PlayerNoise(ent, start, PNOISE_WEAPON);
-
-	if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
-		ent->client->pers.inventory[ent->client->ammo_index] -= shots;
 }
 
 
 void Weapon_Chaingun (edict_t *ent)
 {
 	static int	pause_frames[]	= {38, 43, 51, 61, 0};
-	static int	fire_frames[]	= {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 0};
+	static int	fire_frames[]	= {5};
 
 	Weapon_Generic (ent, 4, 31, 61, 64, pause_frames, fire_frames, Chaingun_Fire);
 }
@@ -1188,6 +1285,9 @@ void weapon_shotgun_fire (edict_t *ent)
 	vec3_t		offset;
 	int			damage = 4;
 	int			kick = 8;
+	//smoke
+	int i;
+	vec3_t dir, point, end;
 
 	if (ent->client->ps.gunframe == 9)
 	{
@@ -1210,15 +1310,37 @@ void weapon_shotgun_fire (edict_t *ent)
 	}
 
 	if (deathmatch->value)
-		fire_shotgun (ent, start, forward, damage, kick, 500, 500, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN);
+		fire_shotgun (ent, start, forward, damage, kick, 100, 100, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN);
 	else
-		fire_shotgun (ent, start, forward, damage, kick, 500, 500, DEFAULT_SHOTGUN_COUNT, MOD_SHOTGUN);
+		fire_shotgun (ent, start, forward, damage, kick, 100, 100, DEFAULT_SHOTGUN_COUNT, MOD_SHOTGUN);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
 	gi.WriteByte (MZ_SHOTGUN | is_silenced);
 	gi.multicast (ent->s.origin, MULTICAST_PVS);
+
+	// smoke
+	for (i = 0; i < 50; i++) {
+		dir[0] = forward[0] + crandom() * 0.3;
+		dir[1] = forward[1] + crandom() * 0.3;
+		dir[2] = forward[2] + crandom() * 0.2;
+		VectorNormalize(dir);
+
+		VectorMA(start, 8 + i * 2, forward, point);
+
+		point[0] += crandom() * 4;
+		point[1] += crandom() * 4;
+		point[2] += crandom() * 3;
+
+		VectorMA(point, 12 + random() * 20, dir, end);
+
+		gi.WriteByte(svc_temp_entity);
+		gi.WriteByte(TE_BUBBLETRAIL);
+		gi.WritePosition(point);
+		gi.WritePosition(end);
+		gi.multicast(point, MULTICAST_PVS);
+	}
 
 	ent->client->ps.gunframe++;
 	PlayerNoise(ent, start, PNOISE_WEAPON);
@@ -1242,13 +1364,16 @@ void weapon_supershotgun_fire (edict_t *ent)
 	vec3_t		forward, right;
 	vec3_t		offset;
 	vec3_t		v;
-	int			damage = 6;
-	int			kick = 12;
+	int			damage = 8;
+	int			kick = 20;
+	//smoke
+	int i;
+	vec3_t dir, point, end;
 
 	AngleVectors (ent->client->v_angle, forward, right, NULL);
 
-	VectorScale (forward, -2, ent->client->kick_origin);
-	ent->client->kick_angles[0] = -2;
+	VectorScale (forward, -5, ent->client->kick_origin);
+	ent->client->kick_angles[0] = -3;
 
 	VectorSet(offset, 0, 8,  ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
@@ -1260,19 +1385,41 @@ void weapon_supershotgun_fire (edict_t *ent)
 	}
 
 	v[PITCH] = ent->client->v_angle[PITCH];
-	v[YAW]   = ent->client->v_angle[YAW] - 5;
+	v[YAW]   = ent->client->v_angle[YAW] - 10;
 	v[ROLL]  = ent->client->v_angle[ROLL];
 	AngleVectors (v, forward, NULL, NULL);
-	fire_shotgun (ent, start, forward, damage, kick, DEFAULT_SHOTGUN_HSPREAD, DEFAULT_SHOTGUN_VSPREAD, DEFAULT_SSHOTGUN_COUNT/2, MOD_SSHOTGUN);
+	fire_shotgun (ent, start, forward, damage, kick, DEFAULT_SHOTGUN_HSPREAD * 2, DEFAULT_SHOTGUN_VSPREAD * 2, DEFAULT_SSHOTGUN_COUNT, MOD_SSHOTGUN);
 	v[YAW]   = ent->client->v_angle[YAW] + 5;
 	AngleVectors (v, forward, NULL, NULL);
-	fire_shotgun (ent, start, forward, damage, kick, DEFAULT_SHOTGUN_HSPREAD, DEFAULT_SHOTGUN_VSPREAD, DEFAULT_SSHOTGUN_COUNT/2, MOD_SSHOTGUN);
+	fire_shotgun (ent, start, forward, damage / 2, kick / 2, DEFAULT_SHOTGUN_HSPREAD * 0.5, DEFAULT_SHOTGUN_VSPREAD * 0.5, DEFAULT_SSHOTGUN_COUNT/4, MOD_SSHOTGUN);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
 	gi.WriteByte (MZ_SSHOTGUN | is_silenced);
 	gi.multicast (ent->s.origin, MULTICAST_PVS);
+
+	// smoke
+	for (i = 0; i < 50; i++) {
+		dir[0] = forward[0] + crandom() * 0.3;
+		dir[1] = forward[1] + crandom() * 0.3;
+		dir[2] = forward[2] + crandom() * 0.2;
+		VectorNormalize(dir);
+
+		VectorMA(start, 8 + i * 2, forward, point);
+
+		point[0] += crandom() * 4;
+		point[1] += crandom() * 4;
+		point[2] += crandom() * 3;
+
+		VectorMA(point, 12 + random() * 20, dir, end);
+
+		gi.WriteByte(svc_temp_entity);
+		gi.WriteByte(TE_BUBBLETRAIL);
+		gi.WritePosition(point);
+		gi.WritePosition(end);
+		gi.multicast(point, MULTICAST_PVS);
+	}
 
 	ent->client->ps.gunframe++;
 	PlayerNoise(ent, start, PNOISE_WEAPON);
@@ -1302,10 +1449,13 @@ RAILGUN
 void weapon_railgun_fire (edict_t *ent)
 {
 	vec3_t		start;
-	vec3_t		forward, right;
+	vec3_t		forward, right, up;
 	vec3_t		offset;
 	int			damage;
 	int			kick;
+	vec3_t		end;
+	trace_t		tr;
+	edict_t* hit;
 
 	if (deathmatch->value)
 	{	// normal damage is too extreme in dm
@@ -1331,7 +1481,34 @@ void weapon_railgun_fire (edict_t *ent)
 
 	VectorSet(offset, 0, 7,  ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
-	fire_rail (ent, start, forward, damage, kick);
+	fire_rail (ent, start, forward, 0, 0);
+
+	//new for ropedart
+	VectorMA(start, 8192, forward, end);
+	tr = gi.trace(start, NULL, NULL, end, ent, MASK_SHOT);
+	if (tr.fraction < 1.0 && tr.ent && tr.ent->takedamage) {
+		hit = tr.ent;
+		if (hit->svflags & SVF_MONSTER && !(hit->flags & FL_GODMODE)) {
+			vec3_t	teleport_origin;
+			vec3_t	forward_new;
+			trace_t	tr2;
+
+			VectorMA(ent->s.origin, 128, forward, teleport_origin);
+			teleport_origin[2] = ent->s.origin[2];
+			VectorCopy(teleport_origin, end);
+			end[2] -= 8192;
+			tr2 = gi.trace(teleport_origin, hit->mins, hit->maxs, end, hit, MASK_SOLID);
+
+			if (tr2.fraction < 1.0){
+				VectorCopy(tr2.endpos, hit->s.origin);
+				hit->s.origin[2] += 1;
+			}
+			else{
+				VectorCopy(teleport_origin, hit->s.origin);
+			}
+			hit->monsterinfo.pausetime = level.time + 2.0;
+		}
+	}
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
@@ -1370,6 +1547,12 @@ void weapon_bfg_fire (edict_t *ent)
 	vec3_t	forward, right;
 	int		damage;
 	float	damage_radius = 1000;
+
+	//new for cannon
+	if (VectorLength(ent->velocity) > 10.0) {
+		ent->client->ps.gunframe++;
+		return;
+	}
 
 	if (deathmatch->value)
 		damage = 200;
@@ -1412,7 +1595,7 @@ void weapon_bfg_fire (edict_t *ent)
 
 	VectorSet(offset, 8, 8, ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
-	fire_bfg (ent, start, forward, damage, 400, damage_radius);
+	fire_bfg (ent, start, forward, damage, 1000, damage_radius);
 
 	ent->client->ps.gunframe++;
 
@@ -1432,3 +1615,5 @@ void Weapon_BFG (edict_t *ent)
 
 
 //======================================================================
+
+#include "g_acmelee.h"

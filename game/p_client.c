@@ -610,6 +610,11 @@ void InitClientPersistant (gclient_t *client)
 
 	memset (&client->pers, 0, sizeof(client->pers));
 
+	/* new stuff for sword */
+	item = FindItem("Sword");
+	client->pers.inventory[ITEM_INDEX(item)] = 1;
+	/* end new stuff for sword */
+
 	item = FindItem("Blaster");
 	client->pers.selected_item = ITEM_INDEX(item);
 	client->pers.inventory[client->pers.selected_item] = 1;
@@ -1649,10 +1654,26 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 		client->resp.cmd_angles[1] = SHORT2ANGLE(ucmd->angles[1]);
 		client->resp.cmd_angles[2] = SHORT2ANGLE(ucmd->angles[2]);
 
-		if (ent->groundentity && !pm.groundentity && (pm.cmd.upmove >= 10) && (pm.waterlevel == 0))
+		if ((pm.cmd.upmove >= 10) && (pm.waterlevel == 0))
 		{
 			gi.sound(ent, CHAN_VOICE, gi.soundindex("*jump1.wav"), 1, ATTN_NORM, 0);
 			PlayerNoise(ent, ent->s.origin, PNOISE_SELF);
+			ent->velocity[2] = 300;
+		}
+
+		if (!pm.groundentity && pm.waterlevel == 0) {
+			trace_t trace;
+			vec3_t check, forward;
+
+			AngleVectors(pm.viewangles, forward, NULL, NULL);
+			VectorMA(ent->s.origin, 36, forward, check);
+			trace = gi.trace(ent->s.origin, ent->mins, ent->maxs, check, ent, MASK_PLAYERSOLID);
+
+			if (trace.fraction < 1.0f && fabs(trace.plane.normal[2]) < 0.7f) {
+				if (ent->velocity[2] < 0) {
+					ent->velocity[2] *= 0.5f;
+				}
+			}
 		}
 
 		ent->viewheight = pm.viewheight;
