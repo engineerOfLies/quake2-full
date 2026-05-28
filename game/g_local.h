@@ -932,6 +932,16 @@ struct gclient_s
 
 	int			machinegun_shots;	// for weapon raising
 
+	float machinegun_rechargetime;	// recharge machinegun ammo
+	float hyperblaster_rechargetime;	// recharge hyperblaster ammo
+
+	// railgun charging times
+	float railgun_charge_start;
+	qboolean railgun_charging;
+	int railgun_charge_level;
+
+
+
 	// animation vars
 	int			anim_end;
 	int			anim_priority;
@@ -959,6 +969,8 @@ struct gclient_s
 
 	edict_t		*chase_target;		// player we are chasing
 	qboolean	update_chase;		// need to update chase info?
+
+
 };
 
 

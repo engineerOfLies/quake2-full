@@ -1,29 +1,11 @@
+Welcome to the Cave Story Mod!
 
-This is the complete source code for Quake 2, version 3.19, buildable with
-visual C++ 6.0.  The linux version should be buildable, but we haven't
-tested it for the release.
-
-The code is all licensed under the terms of the GPL (gnu public license).  
-You should read the entire license, but the gist of it is that you can do 
-anything you want with the code, including sell your new version.  The catch 
-is that if you distribute new binary versions, you are required to make the 
-entire source code available for free to everyone.
-
-The primary intent of this release is for entertainment and educational 
-purposes, but the GPL does allow commercial exploitation if you obey the 
-full license.  If you want to do something commercial and you just can't bear 
-to have your source changes released, we could still negotiate a separate 
-license agreement (for $$$), but I would encourage you to just live with the 
-GPL.
-
-All of the Q2 data files remain copyrighted and licensed under the 
-original terms, so you cannot redistribute data from the original game, but if 
-you do a true total conversion, you can create a standalone game based on 
-this code.
-
-Thanks to Robert Duffy for doing the grunt work of building this release.
-
-John Carmack
-Id Software
-
-
+Weapons have been modified to fit the respective cave story variants (Polar Star, Fireball, Spur etc,)
+NPCs have custom dialogue similar to the game
+Weapons have energy levels from enemies dropping energy triangles
+Weapons can be upgraded through these levels (3 is the max level)
+Enemies also drop health and missiles
+Maximum of three utilities can be added to your equipment slots (ie whimsical stars, turbo charge, aie tank)
+To play this mod, take the mod folder and input it into your steam quake2 folder (Program86x/Steam/steamapps/common/Quake 2)
+In steam, set the location to +set game CaveStory
+Make sure the game is set to the original Quake 2

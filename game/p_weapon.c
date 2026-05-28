@@ -736,16 +736,14 @@ void weapon_grenadelauncher_fire (edict_t *ent)
 
 	PlayerNoise(ent, start, PNOISE_WEAPON);
 
-	if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
-		ent->client->pers.inventory[ent->client->ammo_index]--;
 }
 
 void Weapon_GrenadeLauncher (edict_t *ent)
 {
 	static int	pause_frames[]	= {34, 51, 59, 0};
-	static int	fire_frames[]	= {6, 0};
+	static int	fire_frames[]	= {4, 0};
 
-	Weapon_Generic (ent, 5, 16, 59, 64, pause_frames, fire_frames, weapon_grenadelauncher_fire);
+	Weapon_Generic (ent, 3, 8, 20, 23, pause_frames, fire_frames, weapon_grenadelauncher_fire);
 }
 
 /*
@@ -782,6 +780,51 @@ void Weapon_RocketLauncher_Fire (edict_t *ent)
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 	fire_rocket (ent, start, forward, damage, 650, damage_radius, radius_damage);
 
+	start[0] += right[0] * 12;
+	start[1] += right[1] * 12;
+	start[2] += right[2] * 12;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] += right[0] * 20;
+	start[1] += right[1] * 20;
+	start[2] += right[2] * 20;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+	
+	start[0] += right[0] * 30;
+	start[1] += right[1] * 30;
+	start[2] += right[2] * 30;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] -= right[0] * 31;
+	start[1] -= right[1] * 31;
+	start[2] -= right[2] * 31;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] += right[0] * 19;
+	start[1] += right[1] * 19;
+	start[2] += right[2] * 19;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] += right[0] * 41;
+	start[1] += right[1] * 41;
+	start[2] += right[2] * 41;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] -= right[0] * 20;
+	start[1] -= right[1] * 20;
+	start[2] -= right[2] * 20;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] -= right[0] * 31;
+	start[1] -= right[1] * 31;
+	start[2] -= right[2] * 31;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
+	start[0] -= right[0] * 19;
+	start[1] -= right[1] * 19;
+	start[2] -= right[2] * 19;
+	fire_rocket(ent, start, forward, damage, 650, damage_radius, radius_damage);
+
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -801,7 +844,7 @@ void Weapon_RocketLauncher (edict_t *ent)
 	static int	pause_frames[]	= {25, 33, 42, 50, 0};
 	static int	fire_frames[]	= {5, 0};
 
-	Weapon_Generic (ent, 4, 12, 50, 54, pause_frames, fire_frames, Weapon_RocketLauncher_Fire);
+	Weapon_Generic (ent, 4, 12, 40, 44, pause_frames, fire_frames, Weapon_RocketLauncher_Fire);
 }
 
 
@@ -831,6 +874,7 @@ void Blaster_Fire (edict_t *ent, vec3_t g_offset, int damage, qboolean hyper, in
 
 	fire_blaster (ent, start, forward, damage, 1000, effect, hyper);
 
+
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -859,7 +903,7 @@ void Weapon_Blaster_Fire (edict_t *ent)
 void Weapon_Blaster (edict_t *ent)
 {
 	static int	pause_frames[]	= {19, 32, 0};
-	static int	fire_frames[]	= {5, 0};
+	static int	fire_frames[]	= {1, 1};
 
 	Weapon_Generic (ent, 4, 8, 52, 55, pause_frames, fire_frames, Weapon_Blaster_Fire);
 }
@@ -907,6 +951,7 @@ void Weapon_HyperBlaster_Fire (edict_t *ent)
 			Blaster_Fire (ent, offset, damage, true, effect);
 			if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
 				ent->client->pers.inventory[ent->client->ammo_index]--;
+				ent->client->hyperblaster_rechargetime = level.time + 0.5;
 
 			ent->client->anim_priority = ANIM_ATTACK;
 			if (ent->client->ps.pmove.pm_flags & PMF_DUCKED)
@@ -1307,22 +1352,6 @@ void weapon_railgun_fire (edict_t *ent)
 	int			damage;
 	int			kick;
 
-	if (deathmatch->value)
-	{	// normal damage is too extreme in dm
-		damage = 100;
-		kick = 200;
-	}
-	else
-	{
-		damage = 150;
-		kick = 250;
-	}
-
-	if (is_quad)
-	{
-		damage *= 4;
-		kick *= 4;
-	}
 
 	AngleVectors (ent->client->v_angle, forward, right, NULL);
 
@@ -1333,6 +1362,58 @@ void weapon_railgun_fire (edict_t *ent)
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 	fire_rail (ent, start, forward, damage, kick);
 
+	//charge state
+	if ((ent->client->buttons & BUTTON_ATTACK))
+	{
+		if (!ent->client->railgun_charging)
+		{
+			ent->client->railgun_charging = true;
+			ent->client->railgun_charge_start = level.time;
+
+			return;
+		}
+	}
+
+	// keeping the charge and not firing
+	if (ent->client->railgun_charging)
+	{
+		float charge_time;
+
+		charge_time = level.time - ent->client->railgun_charge_start;
+
+		if (charge_time > 3.0)
+			charge_time = 3.0;
+
+		ent->client->railgun_charge_level = (int)(charge_time * 100);
+
+		return;
+	}
+
+	// detect release and fire
+	if (!((ent->client->buttons & BUTTON_ATTACK) && ent->client->railgun_charging))
+	{
+		float charge_time;
+		int damage;
+
+		ent->client->railgun_charging = false;
+
+		charge_time = level.time - ent->client->railgun_charge_start;
+
+		if (charge_time > 3.0);
+		charge_time = 3.0;
+
+		damage = 100 + (charge_time * 150);
+
+		fire_rail(ent, start, forward, damage, 200);
+
+		PlayerNoise(ent, start, PNOISE_WEAPON);
+
+		if (!((int)dmflags->value & DF_INFINITE_AMMO)) ent->client->pers.inventory[ent->client->ammo_index]--;
+
+		return;
+
+	}
+
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -1340,10 +1421,7 @@ void weapon_railgun_fire (edict_t *ent)
 	gi.multicast (ent->s.origin, MULTICAST_PVS);
 
 	ent->client->ps.gunframe++;
-	PlayerNoise(ent, start, PNOISE_WEAPON);
-
-	if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
-		ent->client->pers.inventory[ent->client->ammo_index]--;
+	
 }
 
 
@@ -1353,6 +1431,7 @@ void Weapon_Railgun (edict_t *ent)
 	static int	fire_frames[]	= {4, 0};
 
 	Weapon_Generic (ent, 3, 18, 56, 61, pause_frames, fire_frames, weapon_railgun_fire);
+
 }
 
 

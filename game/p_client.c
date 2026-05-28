@@ -1741,6 +1741,54 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 		if (other->inuse && other->client->chase_target == ent)
 			UpdateChaseCam(other);
 	}
+
+	// weapon recharge
+	if (ent->client->pers.weapon &&
+		ent->client->pers.weapon->pickup_name &&
+		strcmp(ent->client->pers.weapon->pickup_name,
+			"Machinegun") == 0)
+	{
+		int* ammo;
+
+		ammo = &ent->client->pers.inventory[ent->client->ammo_index];
+
+		if (!(ent->client->buttons & BUTTON_ATTACK))
+		{
+			if (level.time >= ent->client->machinegun_rechargetime)
+			{
+				if (*ammo < 100)
+				{
+					(*ammo)++;
+
+					ent->client->machinegun_rechargetime = level.time + 0.1;
+				}
+			}
+		}
+	}
+
+	if (ent->client->pers.weapon &&
+		ent->client->pers.weapon->pickup_name &&
+		strcmp(ent->client->pers.weapon->pickup_name,
+			"HyperBlaster") == 0)
+	{
+		int* ammo;
+
+		ammo = &ent->client->pers.inventory[ent->client->ammo_index];
+
+		if (!(ent->client->buttons & BUTTON_ATTACK))
+		{
+			if (level.time >= ent->client->hyperblaster_rechargetime)
+			{
+				if (*ammo < 100)
+				{
+					(*ammo)++;
+
+					ent->client->hyperblaster_rechargetime = level.time + 0.05;
+				}
+			}
+		}
+	}
+		
 }
 
 
