@@ -53,6 +53,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define	SPAWNFLAG_NOT_DEATHMATCH	0x00000800
 #define	SPAWNFLAG_NOT_COOP			0x00001000
 
+//chasecam variables 
+
 // edict->flags
 #define	FL_FLY					0x00000001
 #define	FL_SWIM					0x00000002	// implied immunity to drowining
@@ -879,6 +881,7 @@ typedef struct
 // except for 'client->pers'
 struct gclient_s
 {
+
 	// known to server
 	player_state_t	ps;				// communicated by server to clients
 	int				ping;
@@ -956,7 +959,13 @@ struct gclient_s
 	int			flood_whenhead;		// head pointer for when said
 
 	float		respawn_time;		// can respawn when time > this
+	//detects whether the player is in chasecam mode or not
+	int		chasetoggle;
 
+	edict_t* chasecam;
+
+	//who is using the chasecam
+	edict_t* oldplayer;
 	edict_t		*chase_target;		// player we are chasing
 	qboolean	update_chase;		// need to update chase info?
 };
@@ -1109,5 +1118,13 @@ struct edict_s
 	// common data blocks
 	moveinfo_t		moveinfo;
 	monsterinfo_t	monsterinfo;
+
+	//chasecam variables 
+	int chasedist1;
+	int chasedist2;
+
+	
 };
+extern void CheckChasecam_Viewent(edict_t* ent); 
+
 

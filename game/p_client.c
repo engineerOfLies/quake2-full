@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "g_local.h"
 #include "m_player.h"
 
+vec3_t forward, upmove, right;
+
 void ClientUserinfoChanged (edict_t *ent, char *userinfo);
 
 void SP_misc_teleporter_dest (edict_t *ent);
@@ -979,6 +981,12 @@ void CopyToBodyQue (edict_t *ent)
 
 void respawn (edict_t *self)
 {
+	{
+		if(self->client->oldplayer)
+			G_FreeEdict(self->client->oldplayer);
+		if(self->client->chasecam)
+			G_FreeEdict(self->client->chasecam);
+	}
 	if (deathmatch->value || coop->value)
 	{
 		// spectator's don't leave bodies
@@ -1576,6 +1584,46 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 
 	level.current_entity = ent;
 	client = ent->client;
+
+	
+	//checks if it moves forward (forward dash) 
+	if (ucmd->forwardmove > 0) {
+		AngleVectors(ent->client->v_angle, forward, right, NULL);
+
+		// Add 500 units/sec of forward velocity and a slight upward hop
+		VectorMA(ent->velocity, 200, forward, ent->velocity);
+		ent->velocity[2] += 50;
+	}
+	else {
+		VectorMA(ent->velocity, 0, forward, ent->velocity);
+	}
+
+	//right dash
+	if (ucmd->sidemove > 0) {
+		AngleVectors(ent->client->v_angle, forward, right, NULL);
+		VectorMA(ent->velocity, 200, right, ent->velocity);
+		ent->velocity[2] += 50;
+	}
+
+	//backward dash 
+	if (ucmd->forwardmove < 0) {
+		AngleVectors(ent->client->v_angle, forward, right, NULL);
+		// Add 500 units/sec of forward velocity and a slight upward hop
+		VectorMA(ent->velocity, -200, forward, ent->velocity);
+		ent->velocity[2] += 50;
+	}
+	else {
+		VectorMA(ent->velocity, 0, forward, ent->velocity);
+	}
+
+	//super jump + flying
+	if (ucmd->upmove > 0) {
+		ent->velocity[2] += 100;
+	}
+
+	
+	
+
 
 	if (level.intermissiontime)
 	{
